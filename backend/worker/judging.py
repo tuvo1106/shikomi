@@ -94,11 +94,21 @@ async def run_judgement(*, code, comparison, time_limit_ms, memory_limit_mb,
     # rate of sandboxes the judge had to give up on. A fault in the runner itself (the
     # exception path) is outcome:error.
     with telemetry.observe("judge.run", language=language, runner=settings.judge_runner) as obs:
-        result = await runner.run_in_container(
-            payload, image=_image_for(profile), container_name=container_name,
-            memory_mb=memory_limit_mb, cpus=CPUS, pids_limit=PIDS_LIMIT,
-            tmpfs_size_mb=profile.tmpfs_size_mb, tmpfs_exec=profile.tmpfs_exec,
-            wall_timeout_s=wall_timeout)
+        # The trace's view of the same run: how long the sandbox took inside the job, and which
+        # image and limits it had. The sandbox itself gets no trace context (it runs untrusted
+        # code); this span is the only trace of it.
+        image = _image_for(profile)
+        with telemetry.span("judge.container.run", resource=language, **{
+                "container.image": image, "container.name": container_name,
+                "container.memory_mb": memory_limit_mb, "judge.runner": settings.judge_runner,
+                "language": language}) as sp:
+            result = await runner.run_in_container(
+                payload, image=image, container_name=container_name,
+                memory_mb=memory_limit_mb, cpus=CPUS, pids_limit=PIDS_LIMIT,
+                tmpfs_size_mb=profile.tmpfs_size_mb, tmpfs_exec=profile.tmpfs_exec,
+                wall_timeout_s=wall_timeout)
+            sp.set_tag("container.exit_code", str(result.exit_code))
+            sp.set_tag("container.timed_out", str(result.timed_out).lower())
         if result.stderr.strip():
             # The harness's own diagnostics (the trusted parent's stderr; a submission's
             # goes to /dev/null): a custom validator's exception, a bad payload. The user

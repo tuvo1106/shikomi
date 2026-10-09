@@ -85,7 +85,7 @@ def create_app() -> FastAPI:
 
     # Added last, so it is the outermost middleware added here. The probes are polled by the
     # orchestrator and the queue-depth endpoints by KEDA; none says anything about users.
-    app.add_middleware(telemetry.MetricsMiddleware, exclude_paths=[
+    app.add_middleware(telemetry.TraceMiddleware, exclude_paths=[
         f"{API_PREFIX}{path}" for path in (
             "/livez", "/healthz", "/internal/queue-depth", "/internal/accounts-queue-depth")])
     return app

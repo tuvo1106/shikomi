@@ -342,3 +342,31 @@ def statsd_calls(monkeypatch):
     recorder = RecordingStatsd()
     monkeypatch.setattr(telemetry, "statsd", recorder)
     return recorder
+
+
+class _RecordedSpan:
+    def __init__(self, name, resource, tags):
+        self.name, self.resource, self.tags = name, resource, dict(tags)
+
+    def set_tag(self, key, value):
+        self.tags[key] = value
+
+
+@pytest.fixture
+def recorded_spans(monkeypatch):
+    """Replace the SDK tracer with one that records the spans a code path asks for."""
+    from contextlib import contextmanager
+
+    spans: list[_RecordedSpan] = []
+
+    class FakeTracer:
+        @contextmanager
+        def trace(self, name, *, resource=None, type="custom", tags=None, **_):
+            sp = _RecordedSpan(name, resource, tags or {})
+            spans.append(sp)
+            yield sp
+
+    from app import telemetry
+
+    monkeypatch.setattr(telemetry.ozy, "tracer", FakeTracer())
+    return spans

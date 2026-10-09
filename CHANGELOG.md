@@ -8,6 +8,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- **Optional ozymandias tracing and JSON logs.** With `OZY_AGENT_HOST` set, one trace spans a
+  request, its Postgres and Redis calls, the queue wait, the worker's `arq.job` and a
+  `judge.container.run` span for the sandbox, and every log line carries `trace_id`. Inert otherwise.
+  Deploy workers before the API. The SDK wheel is now 0.2.0.
 - **Optional ozymandias telemetry.** Request rate, errors and latency by route, queue depth,
   job and judge-run durations, verdicts by language, sweep counts, and auth events, sent over UDP
   to a local [ozymandias](https://github.com/tuvo1106/ozymandias) agent through one seam

@@ -1156,10 +1156,10 @@ wheels = [
 
 [[package]]
 name = "ozy"
-version = "0.1.0"
-source = { path = "vendor/ozy-0.1.0-py3-none-any.whl" }
+version = "0.2.0"
+source = { path = "vendor/ozy-0.2.0-py3-none-any.whl" }
 wheels = [
-    { filename = "ozy-0.1.0-py3-none-any.whl", hash = "sha256:9a5b4cdf63252a13f822de8c8cbf4c15051c61410193544cc88aa40275096ddd" },
+    { filename = "ozy-0.2.0-py3-none-any.whl", hash = "sha256:40b5e7029952999be3f54bcd739344bc58d8c5072ba946d22b1b2979f75bc026" },
 ]
 
 [[package]]
@@ -1630,7 +1630,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "kubernetes", specifier = ">=36.0.3" },
-    { name = "ozy", path = "vendor/ozy-0.1.0-py3-none-any.whl" },
+    { name = "ozy", path = "vendor/ozy-0.2.0-py3-none-any.whl" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },
     { name = "pyjwt", specifier = ">=2.10" },

@@ -871,3 +871,24 @@ async def test_sweep_stale_reports_how_many_it_failed(
     monkeypatch.setattr(sweeper, "SessionLocal", session_factory)
     await sweeper.sweep_stale({"redis": FakeRedis()})
     assert statsd_calls.named("submissions.stale_swept")[0][2] == 2  # the count, not "some"
+
+
+async def test_run_judgement_records_a_container_span_with_the_sandbox_facts(monkeypatch, recorded_spans):
+    from worker import judging as judging_mod
+
+    async def fake_run_in_container(payload, **kwargs):
+        return ContainerResult(stdout='{"results": []}', stderr="", exit_code=137,
+                               timed_out=True, stdout_truncated=False)
+
+    monkeypatch.setattr(judging_mod.runner, "run_in_container", fake_run_in_container)
+    await judging_mod.run_judgement(
+        code="x = 1", comparison={"mode": "exact"}, time_limit_ms=2000, memory_limit_mb=192,
+        test_cases=[{"id": 0, "input": [1], "expected": 1}], container_name="judge-abc",
+        kind="function", language="python")
+    (sp,) = [s for s in recorded_spans if s.name == "judge.container.run"]
+    assert sp.resource == "python"  # a language, not a submission: the service page groups by it
+    assert sp.tags["container.name"] == "judge-abc"
+    assert sp.tags["container.memory_mb"] == "192"
+    assert sp.tags["container.exit_code"] == "137"
+    assert sp.tags["container.timed_out"] == "true"
+    assert sp.tags["container.image"]

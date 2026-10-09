@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     ozy_agent_host: str | None = None
     ozy_env: str | None = None
     ozy_version: str | None = None
+    # Head-sampling rate for traces in [0, 1]; unset means the SDK default (keep every trace
+    # until the agent says otherwise). Stats are computed before sampling, so lowering it never
+    # changes the request counts.
+    ozy_trace_sample_rate: float | None = None
 
     # How the worker runs a judge sandbox: `docker` shells `docker run` against the
     # host daemon (compose / single VPS); `k8s` launches a per-submission Pod via

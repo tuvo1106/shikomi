@@ -382,6 +382,13 @@ and `playwright`.
   and CI can't see the sibling ozymandias repo either. Refresh the wheel from the ozymandias repo,
   then `uv lock --upgrade-package ozy`: a plain `uv lock` keeps the old hash for a same-version
   wheel, and the mismatch fails `uv run` and the image build's frozen sync.
+- **Deploy the workers before the API when tracing changes.** The API's `enqueue_job` adds a
+  reserved `_ozymandias` kwarg that job functions do not declare; a worker whose functions are not
+  wrapped by `telemetry.job` (which strips it) fails with `TypeError`. New job functions must be
+  registered through `telemetry.job`. arq logs a job's kwargs, so the trace and parent ids appear in
+  its "→ job" log line; they are not secrets.
+- **No `httpx` tracing integration here**: the breached-password lookup puts a hash prefix in the URL
+  path, and a span records the path. Do not add it to `TRACE_INTEGRATIONS` without redacting that.
 - **Telemetry is a side channel: keep it inert and keep tags bounded.** `app/telemetry.py` is the only
   importer of `ozy`. Never put a user id, email, submission id or raw path in a tag (route *patterns*
   only); the tag set becomes the series count. Probe and KEDA endpoints are excluded from request

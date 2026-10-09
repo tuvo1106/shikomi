@@ -22,7 +22,7 @@ def _statsd_left_disabled():
 
 def test_telemetry_is_inert_without_an_agent_host(monkeypatch):
     monkeypatch.setattr(telemetry, "get_settings", lambda: SimpleNamespace(
-        ozy_agent_host=None, ozy_env=None, ozy_version=None))
+        ozy_agent_host=None, ozy_env=None, ozy_version=None, ozy_trace_sample_rate=None))
     telemetry.init_telemetry("leetercode-api")
     assert telemetry.enabled() is False
     telemetry.count("x")  # a no-op, not an error
@@ -31,7 +31,7 @@ def test_telemetry_is_inert_without_an_agent_host(monkeypatch):
 
 def test_init_enables_the_sdk_when_a_host_is_set(monkeypatch):
     monkeypatch.setattr(telemetry, "get_settings", lambda: SimpleNamespace(
-        ozy_agent_host="127.0.0.1", ozy_env="dev", ozy_version="1"))
+        ozy_agent_host="127.0.0.1", ozy_env="dev", ozy_version="1", ozy_trace_sample_rate=None))
     telemetry.init_telemetry("leetercode-worker")
     assert telemetry.enabled() is True
 
@@ -98,9 +98,9 @@ async def test_job_wrapper_never_swallows_the_jobs_exception(statsd_calls):
     assert statsd_calls.named("arq.job.count")[0][3] == ["function:failing", "outcome:error"]
 
 
-def test_the_api_stack_has_the_metrics_middleware_outermost_and_skips_probes():
+def test_the_api_stack_has_the_trace_middleware_outermost_and_skips_probes():
     middleware = create_app().user_middleware
-    assert middleware[0].cls is telemetry.MetricsMiddleware  # added last => first in the list
+    assert middleware[0].cls is telemetry.TraceMiddleware  # added last => first in the list
     skipped = set(middleware[0].kwargs["exclude_paths"])
     assert {"/api/v1/healthz", "/api/v1/livez", "/api/v1/internal/queue-depth"} <= skipped
     assert app is not None
@@ -298,3 +298,93 @@ async def test_account_email_is_counted_by_kind_only_for_a_real_user(
         await account_service.deliver_account_email(session, account_service.EMAIL_RESET, "nobody@example.com")
         await account_service.deliver_account_email(session, "bogus-kind", creds["email"])
     assert [c[3] for c in statsd_calls.named("account.email.handled")] == [["kind:reset"]]
+
+
+# --- tracing ----------------------------------------------------------------------------------
+
+
+def test_init_turns_on_the_tracing_integrations_and_passes_the_sample_rate(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(telemetry.ozy, "init", lambda **kw: seen.update(kw))
+    monkeypatch.setattr(telemetry, "get_settings", lambda: SimpleNamespace(
+        ozy_agent_host="agent", ozy_env="dev", ozy_version="1", ozy_trace_sample_rate=0.1))
+    telemetry.init_telemetry("shikomi-api")
+    assert seen["trace_sample_rate"] == 0.1
+    # httpx stays out: its only caller sends a password-hash prefix in the URL path.
+    assert seen["integrations"] == ["sqlalchemy", "redis", "arq", "logging"]
+    assert "httpx" not in seen["integrations"]
+
+
+def test_span_records_the_resource_and_stringifies_tags_dropping_none(recorded_spans):
+    with telemetry.span("judge.container.run", resource="python", memory=256, none=None) as sp:
+        sp.set_tag("exit", "0")
+    (rec,) = recorded_spans
+    assert (rec.name, rec.resource) == ("judge.container.run", "python")
+    assert rec.tags == {"memory": "256", "exit": "0"}
+
+
+def test_span_is_inert_without_an_agent():
+    with telemetry.span("x", resource="y", a=1) as sp:
+        sp.set_tag("b", "2")  # the shared no-op span: nothing raises, nothing is sent
+
+
+async def test_a_job_strips_the_reserved_trace_kwarg_and_a_legacy_job_still_runs(statsd_calls):
+    async def my_job(ctx, a, b=2):
+        return (a, b)
+
+    wrapped = telemetry.job(my_job)
+    # What the producer's patched enqueue_job adds: the function must never see it.
+    assert await wrapped({}, 1, b=3, _ozymandias={"trace_id": "a" * 32, "parent_id": "b" * 16}) == (1, 3)
+    # A job enqueued before the API started sending it (or by FakeQueue-free callers).
+    assert await wrapped({}, 1) == (1, 2)
+
+
+# --- structured logs --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def uvicorn_access_handler():
+    """A handler on a logger uvicorn configures itself, restored after the test."""
+    import io
+    import logging
+
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger = logging.getLogger("uvicorn.access")
+    level, root_handlers = logger.level, list(logging.getLogger().handlers)
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    yield handler, stream
+    logger.removeHandler(handler)
+    logger.setLevel(level)
+    logging.getLogger().handlers[:] = root_handlers  # init may add a stderr handler to a bare root
+
+
+def _init(monkeypatch, host):
+    monkeypatch.setattr(telemetry.ozy, "init", lambda **kw: None)
+    monkeypatch.setattr(telemetry, "get_settings", lambda: SimpleNamespace(
+        ozy_agent_host=host, ozy_env="dev", ozy_version="1", ozy_trace_sample_rate=None))
+    telemetry.init_telemetry("shikomi-api")
+
+
+def test_logs_are_one_json_object_per_line_once_telemetry_is_on(monkeypatch, uvicorn_access_handler):
+    import json
+    import logging
+
+    handler, stream = uvicorn_access_handler
+    _init(monkeypatch, "agent")
+    logging.getLogger("uvicorn.access").info("GET /x 200")
+    line = json.loads(stream.getvalue().strip())
+    assert line["message"] == "GET /x 200"
+    assert line["service"] == "shikomi-api"
+    assert line["level"] == "info"
+
+
+def test_log_format_is_untouched_without_an_agent(monkeypatch, uvicorn_access_handler):
+    import logging
+
+    handler, stream = uvicorn_access_handler
+    _init(monkeypatch, None)
+    logging.getLogger("uvicorn.access").info("GET /x 200")
+    assert stream.getvalue() == "GET /x 200\n"

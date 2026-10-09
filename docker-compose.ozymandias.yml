@@ -8,6 +8,8 @@
 #
 # Containers are named by the agent through the Docker socket, so Postgres, Redis and the
 # judge sandboxes need no agent of their own, only the `ozy.service` label for grouping.
+# The three app containers also carry `ozy.logs.enabled`: the agent follows their stdout/stderr,
+# which `app/telemetry.py` makes one JSON object per line (with `trace_id`) once OZY_AGENT_HOST is set.
 # Judge sandboxes (`judge-*`) get no OZY_* variables and no network access to the agent:
 # they run untrusted code and are observed only from outside.
 x-ozy-env: &ozy-env
@@ -18,15 +20,15 @@ x-ozy-env: &ozy-env
 services:
   api:
     environment: *ozy-env
-    labels: {ozy.service: shikomi-api}
+    labels: {ozy.service: shikomi-api, ozy.logs.enabled: "true"}
     networks: [default, ozymandias]
   worker:
     environment: *ozy-env
-    labels: {ozy.service: shikomi-worker}
+    labels: {ozy.service: shikomi-worker, ozy.logs.enabled: "true"}
     networks: [default, ozymandias]
   accounts-worker:
     environment: *ozy-env
-    labels: {ozy.service: shikomi-accounts-worker}
+    labels: {ozy.service: shikomi-accounts-worker, ozy.logs.enabled: "true"}
     networks: [default, ozymandias]
   postgres:
     labels: {ozy.service: shikomi-postgres}
