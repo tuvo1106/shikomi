@@ -13,6 +13,7 @@ import { relativeTime } from './format'
  * Why Rust and Python runtimes differ. The judge times Python around the call only, but
  * times Rust from process spawn to exit (so a submission can't under-report), which adds
  * a ~1 ms startup floor. "Beats X%" ranks within one language, so only raw times mislead.
+ * See DESIGN.md §5.3.
  */
 const RUNTIME_NOTE =
   'Python times only your function; Rust times the whole process (about 1 ms of startup). Compare runtimes within one language.'

@@ -1,8 +1,9 @@
 <!--
 Keep it short: a reviewer should be able to read this in under a minute.
 Say what and why, not how. The diff shows how; lasting reasoning belongs in
-code comments, DESIGN.md §12 or an ADR, not here. Write each paragraph or
-bullet as one line (GitHub renders every newline as a line break).
+DESIGN.md (§12 for decisions) or an ADR, not here or in long code comments.
+Write each paragraph or bullet as one line (GitHub renders every newline as a
+line break).
 -->
 
 ## What changed
