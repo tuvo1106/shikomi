@@ -1,7 +1,8 @@
 # Contributing
 
 Contributions are welcome — bug reports, fixes, and features. Shikomi is also a learning
-project, so the docs are a deliverable: a change lands with its docstrings and doc updates
+project, so the docs are a deliverable: a change lands with its doc updates. Design
+reasoning goes in the markdown docs (DESIGN.md, an ADR), and code comments stay short
 (see [CLAUDE.md](CLAUDE.md)).
 
 ## Problems

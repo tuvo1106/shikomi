@@ -382,6 +382,14 @@ and `playwright`.
 Open work only. Shipped work is recorded in [CHANGELOG.md](CHANGELOG.md); when a
 slice ships, delete its entry here.
 
+- **Python/JS runtimes are self-reported by the untrusted child (unverified gap).** Both
+  harnesses read the clock in the child, the same process as the submission
+  (DESIGN.md §5.3), so a submission can probably shrink its own `runtime_ms` (e.g. by
+  replacing `time.perf_counter`), or make it negative. The parent only checks that the
+  value is a number (`_number_or_zero`). Verdicts aren't affected, only "Beats X%" and the
+  histogram. To do: confirm with a test submission, then either time from the parent
+  around the pipe round trip (adds IPC overhead to every case) or at least clamp to
+  `[0, time_limit]` and capture the clock function before the user code loads.
 - **Single-user mode:** an optional `AUTH_MODE=single` that auto-signs-in one local
   user (created on first start), so a solo self-hoster can run shikomi without SMTP,
   registration, or email verification. Auth stays the default — it's what the rate
@@ -480,10 +488,16 @@ slice ships, delete its entry here.
 - **Keep page components split** — put a page's parts in a `pages/<page>/` folder
   (one component/concern per file), not one giant file. See `pages/workspace/`.
 - Update this file (and the README, if how to run/use it changed) when a slice lands.
-- **Docstrings teach (this is a learning project).** Document the *why*, not just
-  the *what*. Every module gets a docstring framing what it's for and the mental
-  model behind it; every public function/class explains its reasoning (trade-offs,
-  invariants, gotchas) with `Args:`/`Returns:`/`Raises:` where non-obvious; the
-  non-obvious lines get an inline `# why` comment. `app/security.py` is the
-  reference depth. Frontend uses the same standard as JSDoc (`/** … */`) on
-  modules, exported functions/components, and tricky hooks.
+- **The *why* lives in the markdown docs; code comments stay short.** Long comments
+  drift from the code they describe, and nobody reviews them as a whole. So design
+  reasoning (trade-offs, invariants, alternatives rejected, cross-component behaviour)
+  goes in DESIGN.md, an ADR (`docs/adr/`), or this file. In code:
+  - a module or public function/class gets a **short** docstring/JSDoc saying what it
+    does, plus `Args:`/`Returns:`/`Raises:` only where they aren't obvious;
+  - a line that would surprise a reader gets a **one-line** `# why`, pointing to the
+    doc section when there's more to say (`# see DESIGN.md §5.3`);
+  - no multi-paragraph essays in comments. If it needs a paragraph, it belongs in a doc.
+
+  Existing long comments (e.g. `app/security.py`, the harness module docstrings) aren't
+  rewritten in bulk. When you change that code, move the reasoning into the docs and
+  trim the comment in the same change.

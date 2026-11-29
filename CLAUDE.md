@@ -10,12 +10,15 @@ context: **documentation is part of every change, not a follow-up.**
 This is a learning project — the docs are a deliverable, not overhead. A change
 isn't finished until the code **and** its documentation land together:
 
-1. **Docstrings teach the _why_.** Every module gets a docstring framing its
-   purpose and mental model; every public function/class explains reasoning
-   (trade-offs, invariants, gotchas), with `Args:`/`Returns:`/`Raises:` where
-   non-obvious; tricky lines get an inline `# why` comment. `backend/app/security.py`
-   is the reference depth. Frontend: the same standard as JSDoc (`/** … */`) on
-   modules, exported functions/components, and non-obvious hooks.
+1. **The _why_ goes in the markdown docs; code comments stay short.** Long comments
+   drift from the code and nobody reviews them as a whole, so design reasoning
+   (trade-offs, invariants, rejected alternatives) goes in DESIGN.md, an ADR or
+   AGENTS.md. In code: a short docstring/JSDoc saying what a module or public
+   function does (`Args:`/`Returns:`/`Raises:` only where non-obvious), and a
+   one-line `# why` on a surprising line, pointing to the doc section when there's
+   more (`# see DESIGN.md §5.3`). No multi-paragraph comments. Existing long ones
+   aren't rewritten in bulk: when you change that code, move the reasoning into the
+   docs and trim the comment in the same change. Full rule: AGENTS.md.
 
 2. **Keep the long-form docs in sync — in the same commit as the change:**
 
