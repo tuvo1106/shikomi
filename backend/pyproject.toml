@@ -36,7 +36,7 @@ package = false
 # Docker build context is ./backend, so nothing outside it is visible to the build, and
 # CI has no access to the sibling repo. Refresh it with `make sdk-release` over there.
 [tool.uv.sources]
-ozy = { path = "vendor/ozy-0.2.0-py3-none-any.whl" }
+ozy = { path = "vendor/ozy-0.3.0-py3-none-any.whl" }
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

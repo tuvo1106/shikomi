@@ -8,9 +8,11 @@ from types import SimpleNamespace
 
 import ozy
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from app import telemetry
 from app.main import app, create_app
+from app.models.user import User
 from app.queue import Queue
 
 
@@ -321,6 +323,20 @@ def test_span_records_the_resource_and_stringifies_tags_dropping_none(recorded_s
     (rec,) = recorded_spans
     assert (rec.name, rec.resource) == ("judge.container.run", "python")
     assert rec.tags == {"memory": "256", "exit": "0"}
+
+
+async def test_a_refused_row_does_not_put_its_values_on_the_request_span(session_factory):
+    ozy.init(agent_host="127.0.0.1", trace_port=1)
+    try:
+        with pytest.raises(IntegrityError, match="alice@example.com"):
+            async with ozy.tracer.trace("http.request") as request, session_factory() as session:
+                session.add_all([User(email="alice@example.com", username=name, password_hash="x")
+                                 for name in ("alice", "bob")])
+                await session.commit()
+    finally:
+        ozy.init(agent_host="")
+    assert request.meta["error.type"] == "sqlalchemy.exc.IntegrityError"
+    assert "alice@example.com" not in str(request.meta)
 
 
 def test_span_is_inert_without_an_agent():
