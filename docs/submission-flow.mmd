@@ -17,6 +17,7 @@ sequenceDiagram
     A->>DB: INSERT submission (status = pending)
     A->>R: enqueue judge_submission(id, mode)  → ZADD arq:queue
     A-->>U: 202 {id}
+    Note over A,K: telemetry on: the enqueue carries the trace context in a reserved job kwarg (_ozymandias),<br/>so the worker's arq.job span is a child of the request's span (one trace across both processes)
 
     par SPA polls for the verdict
         loop every 1s until terminal

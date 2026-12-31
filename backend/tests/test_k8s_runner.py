@@ -95,7 +95,7 @@ def test_sweep_orphans_skips_active_pods():
     try:
         with patch.object(k8s_runner, "_load_config"), \
              patch("kubernetes.client.CoreV1Api", return_value=fake_v1):
-            k8s_runner._sweep_sync()
+            assert k8s_runner._sweep_sync() == 1
     finally:
         k8s_runner._active.discard("judge-live")
 

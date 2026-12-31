@@ -1155,6 +1155,14 @@ wheels = [
 ]
 
 [[package]]
+name = "ozy"
+version = "0.3.0"
+source = { path = "vendor/ozy-0.3.0-py3-none-any.whl" }
+wheels = [
+    { filename = "ozy-0.3.0-py3-none-any.whl", hash = "sha256:cee9d79d2d955ae5b42ab9a4add98dd055c6360e5d2ae9751126adfef67cbc3a" },
+]
+
+[[package]]
 name = "packaging"
 version = "26.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1595,6 +1603,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "kubernetes" },
+    { name = "ozy" },
     { name = "pydantic", extra = ["email"] },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
@@ -1621,6 +1630,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "kubernetes", specifier = ">=36.0.3" },
+    { name = "ozy", path = "vendor/ozy-0.3.0-py3-none-any.whl" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },
     { name = "pyjwt", specifier = ">=2.10" },

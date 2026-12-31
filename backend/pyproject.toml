@@ -18,6 +18,7 @@ dependencies = [
     "kubernetes>=36.0.3",
     "httpx>=0.28",
     "cryptography>=50.0.1",
+    "ozy",
 ]
 
 [dependency-groups]
@@ -30,6 +31,10 @@ dev = [
 
 [tool.uv]
 package = false
+
+# Vendored: see AGENTS.md for why, and how to refresh it.
+[tool.uv.sources]
+ozy = { path = "vendor/ozy-0.3.0-py3-none-any.whl" }
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

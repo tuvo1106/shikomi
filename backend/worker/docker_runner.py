@@ -126,9 +126,9 @@ def _parse_created_at(text):
         return None
 
 
-async def sweep_orphans(prefix="judge-"):
+async def sweep_orphans(prefix="judge-") -> int:
     """Kill leftover judge containers that no live job can own (worker startup +
-    sweeper cron, §5.7).
+    sweeper cron, §5.7). Returns how many.
 
     A container is reaped only if **both** hold:
 
@@ -151,6 +151,7 @@ async def sweep_orphans(prefix="judge-"):
     )
     out, _ = await proc.communicate()
     now = datetime.now(timezone.utc)
+    killed = 0
     for line in out.decode().splitlines():
         name, _, created = line.partition("\t")
         name = name.strip()
@@ -165,6 +166,8 @@ async def sweep_orphans(prefix="judge-"):
         if (now - created_at).total_seconds() <= MAX_LIVE_SANDBOX_AGE_S:
             continue
         await _docker("kill", name)
+        killed += 1
+    return killed
 
 
 async def _kill_and_reap(container_name, proc):

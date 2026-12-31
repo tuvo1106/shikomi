@@ -11,6 +11,8 @@ audit log). Callers pass only safe context.
 """
 import logging
 
+from app import telemetry
+
 logger = logging.getLogger("app.audit")
 
 
@@ -27,3 +29,5 @@ def audit(event: str, **fields) -> None:
     safe = {k: v for k, v in fields.items() if v is not None}
     kv = " ".join(f"{k}={v}" for k, v in safe.items())
     logger.info("audit %s %s", event, kv, extra={"audit_event": event, "audit_fields": safe})
+    # A tag value is a series: never audit() a name built from user input.
+    telemetry.count("audit.event", event=event)

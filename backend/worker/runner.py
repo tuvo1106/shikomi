@@ -12,6 +12,7 @@ Two implementations share one interface — `run_in_container(...)` returning a
 Callers import *this* module, never a concrete runner, so the judge code is
 identical regardless of backend. `JUDGE_RUNNER` (config) picks the implementation.
 """
+from app import telemetry
 from app.config import get_settings
 
 from worker import docker_runner
@@ -35,4 +36,6 @@ async def run_in_container(payload_json, **kwargs):
 
 async def sweep_orphans():
     """Reap sandboxes orphaned by a previous crash (worker startup + sweep cron)."""
-    return await _impl().sweep_orphans()
+    swept = await _impl().sweep_orphans()
+    if swept:  # counted here: `docker_runner` must import without third-party packages
+        telemetry.count("judge.orphans.swept", swept)

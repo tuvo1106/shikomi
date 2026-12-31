@@ -352,7 +352,7 @@ async def _docker_sweep(monkeypatch, lines, active=()):
     monkeypatch.setattr(docker_runner.asyncio, "create_subprocess_exec", fake_exec)
     monkeypatch.setattr(docker_runner, "_docker", fake_docker)
     monkeypatch.setattr(docker_runner, "_active", set(active))
-    await docker_runner.sweep_orphans()
+    assert await docker_runner.sweep_orphans() == len(killed)
     return {a[1] for a in killed}                          # ("kill", name)
 
 

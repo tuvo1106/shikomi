@@ -1,0 +1,34 @@
+# Opt-in override that sends this stack's metrics, traces and logs to a local ozymandias agent.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.ozymandias.yml up
+#
+# Start ozymandias first: it owns the external `ozymandias` network. Judge sandboxes run untrusted
+# code, so they get no OZY_* variables and no network access to the agent.
+x-ozy-env: &ozy-env
+  OZY_AGENT_HOST: agent
+  OZY_ENV: ${OZY_ENV:-dev}
+  OZY_VERSION: ${OZY_VERSION:-0.1.0}
+
+services:
+  api:
+    environment: *ozy-env
+    labels: {ozy.service: shikomi-api, ozy.logs.enabled: "true"}
+    networks: [default, ozymandias]
+  worker:
+    environment: *ozy-env
+    labels: {ozy.service: shikomi-worker, ozy.logs.enabled: "true"}
+    networks: [default, ozymandias]
+  accounts-worker:
+    environment: *ozy-env
+    labels: {ozy.service: shikomi-accounts-worker, ozy.logs.enabled: "true"}
+    networks: [default, ozymandias]
+  postgres:
+    labels: {ozy.service: shikomi-postgres}
+  redis:
+    labels: {ozy.service: shikomi-redis}
+  web:
+    labels: {ozy.service: shikomi-web}
+
+networks:
+  ozymandias:
+    external: true
