@@ -32,9 +32,7 @@ dev = [
 [tool.uv]
 package = false
 
-# The ozymandias SDK is vendored as a wheel rather than installed from a registry: the
-# Docker build context is ./backend, so nothing outside it is visible to the build, and
-# CI has no access to the sibling repo. Refresh it with `make sdk-release` over there.
+# Vendored: see AGENTS.md for why, and how to refresh it.
 [tool.uv.sources]
 ozy = { path = "vendor/ozy-0.3.0-py3-none-any.whl" }
 

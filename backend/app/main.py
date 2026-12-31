@@ -21,19 +21,13 @@ from app.routers import auth, health, problems, submissions
 
 settings = get_settings()
 API_PREFIX = "/api/v1"
-# How often the API reports queue depth. KEDA polls `/internal/queue-depth` for scaling; this
-# is the same number for the dashboard, so it only needs to be as fresh as one chart bucket.
 QUEUE_DEPTH_INTERVAL_SECONDS = 10
 
 logger = logging.getLogger("app")
 
 
 async def _report_queue_depth() -> None:
-    """Gauge the judge and accounts queue depths forever (cancelled at shutdown).
-
-    A telemetry failure — Redis down, a bad reply — is logged and skipped; the loop must
-    outlive any single bad read, and it must never take the API down with it.
-    """
+    """Gauge the judge and accounts queue depths until cancelled, whatever one read raises."""
     while True:
         try:
             queue = await get_queue()
@@ -83,8 +77,7 @@ def create_app() -> FastAPI:
     for module in (health, auth, problems, submissions):
         app.include_router(module.router, prefix=API_PREFIX)
 
-    # Added last, so it is the outermost middleware added here. The probes are polled by the
-    # orchestrator and the queue-depth endpoints by KEDA; none says anything about users.
+    # Added last, so it is outermost. The excluded paths are polled by machines.
     app.add_middleware(telemetry.TraceMiddleware, exclude_paths=[
         f"{API_PREFIX}{path}" for path in (
             "/livez", "/healthz", "/internal/queue-depth", "/internal/accounts-queue-depth")])

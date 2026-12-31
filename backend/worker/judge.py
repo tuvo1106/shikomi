@@ -77,7 +77,7 @@ async def judge_submission(ctx, submission_id: str, mode: str) -> None:
         # Read once, before anything can expire the ORM object (a rollback does), so the
         # `finally` can always release the lock without a lazy load that would itself raise.
         user_id, problem_id = sub.user_id, sub.problem_id
-        language = sub.language  # the submission's own, so a failure before the problem loads still has it
+        language = sub.language  # set before anything can fail
         try:
             problem = (await session.execute(
                 select(Problem).where(Problem.id == problem_id)

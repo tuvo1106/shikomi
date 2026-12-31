@@ -103,7 +103,7 @@ async def register(session: AsyncSession, data: RegisterRequest,
     await session.refresh(user)
     await account_service.enqueue_account_email(
         queue, account_service.EMAIL_VERIFY, user.email)
-    telemetry.count("auth.signup")  # accounts actually created; the "existing" path is not one
+    telemetry.count("auth.signup")
     return "created", user
 
 

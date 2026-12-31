@@ -84,15 +84,11 @@ class Settings(BaseSettings):
     judge_image_sql: str = PROFILES["mysql"].default_image
     judge_max_concurrency: int = 4
 
-    # --- ozymandias telemetry (app/telemetry.py) ----------------------------------------
-    # Unset `OZY_AGENT_HOST` and the SDK is fully inert: no socket, no thread, nothing sent.
-    # Telemetry keys off these alone; `ENV` has no say, so prod and dev behave the same.
+    # --- ozymandias telemetry (app/telemetry.py): off unless `OZY_AGENT_HOST` is set ---
     ozy_agent_host: str | None = None
     ozy_env: str | None = None
     ozy_version: str | None = None
-    # Head-sampling rate for traces in [0, 1]; unset means the SDK default (keep every trace
-    # until the agent says otherwise). Stats are computed before sampling, so lowering it never
-    # changes the request counts.
+    # Share of traces to keep, in [0, 1]; unset keeps all. Request counts don't depend on it.
     ozy_trace_sample_rate: float | None = None
 
     # How the worker runs a judge sandbox: `docker` shells `docker run` against the

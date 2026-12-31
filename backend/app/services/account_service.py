@@ -73,8 +73,7 @@ async def deliver_account_email(session: AsyncSession, kind: str, email: str) ->
     else:
         logger.error("unknown account email kind %r", kind)
         return
-    # "handled", not "sent": `send_best_effort` swallows an SMTP failure after its retries, so
-    # reaching here proves the job ran for a real user, not that a message was delivered.
+    # "handled", not "sent": `send_best_effort` swallows an SMTP failure.
     telemetry.count("account.email.handled", kind=kind)
 
 

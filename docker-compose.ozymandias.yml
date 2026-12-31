@@ -1,17 +1,9 @@
-# Opt-in override that sends this stack's metrics to a local ozymandias agent.
+# Opt-in override that sends this stack's metrics, traces and logs to a local ozymandias agent.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.ozymandias.yml up
 #
-# It needs ozymandias running first (it owns the external `ozymandias` network). The base
-# compose file is untouched, so without this override the stack runs exactly as before, and
-# with it but the agent stopped the app still runs: the SDK drops what it cannot send.
-#
-# Containers are named by the agent through the Docker socket, so Postgres, Redis and the
-# judge sandboxes need no agent of their own, only the `ozy.service` label for grouping.
-# The three app containers also carry `ozy.logs.enabled`: the agent follows their stdout/stderr,
-# which `app/telemetry.py` makes one JSON object per line (with `trace_id`) once OZY_AGENT_HOST is set.
-# Judge sandboxes (`judge-*`) get no OZY_* variables and no network access to the agent:
-# they run untrusted code and are observed only from outside.
+# Start ozymandias first: it owns the external `ozymandias` network. Judge sandboxes run untrusted
+# code, so they get no OZY_* variables and no network access to the agent.
 x-ozy-env: &ozy-env
   OZY_AGENT_HOST: agent
   OZY_ENV: ${OZY_ENV:-dev}

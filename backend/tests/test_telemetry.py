@@ -25,7 +25,7 @@ def _statsd_left_disabled():
 def test_telemetry_is_inert_without_an_agent_host(monkeypatch):
     monkeypatch.setattr(telemetry, "get_settings", lambda: SimpleNamespace(
         ozy_agent_host=None, ozy_env=None, ozy_version=None, ozy_trace_sample_rate=None))
-    telemetry.init_telemetry("leetercode-api")
+    telemetry.init_telemetry("shikomi-api")
     assert telemetry.enabled() is False
     telemetry.count("x")  # a no-op, not an error
     telemetry.gauge("y", 1)
@@ -34,7 +34,7 @@ def test_telemetry_is_inert_without_an_agent_host(monkeypatch):
 def test_init_enables_the_sdk_when_a_host_is_set(monkeypatch):
     monkeypatch.setattr(telemetry, "get_settings", lambda: SimpleNamespace(
         ozy_agent_host="127.0.0.1", ozy_env="dev", ozy_version="1", ozy_trace_sample_rate=None))
-    telemetry.init_telemetry("leetercode-worker")
+    telemetry.init_telemetry("shikomi-worker")
     assert telemetry.enabled() is True
 
 
@@ -220,14 +220,11 @@ async def test_lifespan_runs_the_reporter_only_when_telemetry_is_on(monkeypatch,
             raise
 
     monkeypatch.setattr(main, "_report_queue_depth", reporter)
-    # Bounded below: if shutdown stopped cancelling the reporter it would wait out the
-    # reporter's hour-long sleep, and a test that hangs reports nothing.
     async def enter_and_leave():
         async with main.lifespan(app):
             await asyncio.sleep(0)
 
-    # `wait` does not cancel on timeout (wait_for does, and cancelling the lifespan would itself
-    # cancel the reporter, hiding exactly the bug this test is for).
+    # Not `wait_for`: cancelling the lifespan would itself cancel the reporter and hide the bug.
     lifespan_run = asyncio.create_task(enter_and_leave())
     done, _ = await asyncio.wait({lifespan_run}, timeout=2)
     if not done:
@@ -262,9 +259,7 @@ def test_both_workers_register_wrapped_jobs_and_a_heartbeat():
     accounts = [c.name for c in AccountsWorkerSettings.cron_jobs]
     assert "cron:heartbeat:judge" in judge
     assert "cron:heartbeat:accounts" in accounts
-    # arq runs a cron job once per scheduled time across ALL workers, keyed by its name, so two
-    # workers sharing a name means one of them never fires. Every cron name must be unique across
-    # both classes (found live: the judge worker's heartbeat never ran).
+    # arq dedupes cron jobs by name across all workers: a shared name would run in only one.
     assert len(set(judge + accounts)) == len(judge + accounts)
     assert AccountsWorkerSettings.functions[0].name == "send_account_email"
 
@@ -349,9 +344,7 @@ async def test_a_job_strips_the_reserved_trace_kwarg_and_a_legacy_job_still_runs
         return (a, b)
 
     wrapped = telemetry.job(my_job)
-    # What the producer's patched enqueue_job adds: the function must never see it.
     assert await wrapped({}, 1, b=3, _ozymandias={"trace_id": "a" * 32, "parent_id": "b" * 16}) == (1, 3)
-    # A job enqueued before the API started sending it (or by FakeQueue-free callers).
     assert await wrapped({}, 1) == (1, 2)
 
 

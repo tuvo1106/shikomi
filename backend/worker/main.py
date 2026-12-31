@@ -52,11 +52,7 @@ async def on_accounts_startup(ctx) -> None:
 
 
 async def heartbeat(ctx) -> None:
-    """Cron (every minute): prove this worker is alive.
-
-    A worker that has died reports nothing, and nothing is hard to alert on; a gauge that stops
-    arriving is not. `arq.job.count` going quiet could just mean no traffic.
-    """
+    """Cron (every minute): prove this worker is alive, which a quiet job count cannot."""
     telemetry.gauge("worker.heartbeat", 1)
 
 
@@ -68,9 +64,7 @@ class WorkerSettings:
         # Watches the *accounts* queue from here so it still fires when that worker is the
         # thing that died (worker/watchdog.py).
         cron(check_accounts_queue, second=30, run_at_startup=False),
-        # A distinct name per worker: arq dedupes a cron job across *all* workers by
-        # `name:timestamp` in Redis, so two workers registering the same `heartbeat` would
-        # race for each second and one would never run (the judge worker's never did).
+        # arq dedupes cron jobs by name across all workers: a shared name would run in only one.
         cron(heartbeat, name="cron:heartbeat:judge", second=15, run_at_startup=False),
     ]
     on_startup = on_startup

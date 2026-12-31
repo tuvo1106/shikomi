@@ -90,13 +90,8 @@ async def run_judgement(*, code, comparison, time_limit_ms, memory_limit_mb,
     # The same number the authoring path checks against arq's job timeout (app/judge_budget.py).
     wall_timeout = wall_budget_s(len(test_cases), time_limit_ms, language)
     profile = profile_for(language)
-    # `outcome` is the verdict status, so judge.run.count{outcome:time_limit_exceeded} is the
-    # rate of sandboxes the judge had to give up on. A fault in the runner itself (the
-    # exception path) is outcome:error.
     with telemetry.observe("judge.run", language=language, runner=settings.judge_runner) as obs:
-        # The trace's view of the same run: how long the sandbox took inside the job, and which
-        # image and limits it had. The sandbox itself gets no trace context (it runs untrusted
-        # code); this span is the only trace of it.
+        # The sandbox runs untrusted code and gets no trace context, so this span stands for it.
         image = _image_for(profile)
         with telemetry.span("judge.container.run", resource=language, **{
                 "container.image": image, "container.name": container_name,
