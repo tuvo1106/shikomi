@@ -329,9 +329,9 @@ async def run_in_container(payload_json, *, image, container_name,
         _active.discard(container_name)
 
 
-def _sweep_sync():
+def _sweep_sync() -> int:
     """Blocking body of sweep_orphans: delete `app=judge` Pods/ConfigMaps that no live job
-    can own (worker startup + cron, §5.7).
+    can own (worker startup + cron, §5.7). Returns how many.
 
     A pod/configmap is reaped only if **both** hold:
 
@@ -358,6 +358,7 @@ def _sweep_sync():
     v1 = client.CoreV1Api()
     selector = "app=judge"
     now = datetime.now(timezone.utc)
+    deleted = 0
     try:
         pods = v1.list_namespaced_pod(NAMESPACE, label_selector=selector)
         cms = v1.list_namespaced_config_map(NAMESPACE, label_selector=selector)
@@ -375,10 +376,12 @@ def _sweep_sync():
                 continue
             if (now - created).total_seconds() > MAX_LIVE_SANDBOX_AGE_S:
                 _delete(v1, name, name)  # pod name == configmap name (see _run_sync)
+                deleted += 1
     except ApiException:
         pass
+    return deleted
 
 
-async def sweep_orphans():
+async def sweep_orphans() -> int:
     """Delete judge pods/configmaps left by a crashed worker (startup + cron)."""
     return await asyncio.to_thread(_sweep_sync)

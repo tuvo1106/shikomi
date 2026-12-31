@@ -4,6 +4,9 @@ Telemetry is a side channel, so the properties worth pinning are: it is inert wi
 agent, it reports what it should with bounded tags, and it never changes an outcome.
 """
 import asyncio
+import subprocess
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import ozy
@@ -14,6 +17,8 @@ from app import telemetry
 from app.main import app, create_app
 from app.models.user import User
 from app.queue import Queue
+
+BACKEND = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(autouse=True)
@@ -295,6 +300,24 @@ async def test_account_email_is_counted_by_kind_only_for_a_real_user(
         await account_service.deliver_account_email(session, account_service.EMAIL_RESET, "nobody@example.com")
         await account_service.deliver_account_email(session, "bogus-kind", creds["email"])
     assert [c[3] for c in statsd_calls.named("account.email.handled")] == [["kind:reset"]]
+
+
+async def test_swept_sandboxes_are_counted_only_when_there_are_some(monkeypatch, statsd_calls):
+    from worker import docker_runner, runner
+
+    for swept in (0, 2):
+        async def sweep(n=swept):
+            return n
+
+        monkeypatch.setattr(docker_runner, "sweep_orphans", sweep)
+        await runner.sweep_orphans()
+    assert [c[2] for c in statsd_calls.named("judge.orphans.swept")] == [2]
+
+
+def test_the_docker_runner_imports_without_third_party_packages():
+    """The sandbox tests load it with nothing but pytest installed."""
+    code = "import sys; sys.path.insert(0, '.'); import app.sandbox, worker.docker_runner"
+    subprocess.run([sys.executable, "-S", "-c", code], check=True, cwd=BACKEND)
 
 
 # --- tracing ----------------------------------------------------------------------------------
